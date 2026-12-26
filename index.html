@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>NairaOS Admin</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon-192.png" />
+  <style>
+    :root{--bg:#0b1020;--card:#141b30;--line:#253154;--txt:#eef2ff;--mut:#94a3b8;--pri:#3b82f6;--ok:#16a34a;--bad:#dc2626}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:14px;max-width:720px;margin-inline:auto}
+    h2{margin:4px 0 12px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+    h3{margin:0 0 10px;font-size:15px;color:#bfdbfe}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+    label{display:block;font-size:12px;color:var(--mut);margin-top:8px}
+    input,textarea,button{width:100%;padding:10px 12px;border-radius:11px;border:1px solid #2b385f;background:#0c1224;color:var(--txt);margin-top:4px;font-size:14px}
+    button{background:var(--pri);border:none;font-weight:700;cursor:pointer;margin-top:10px}
+    button.sec{background:#233052}
+    button.ok{background:var(--ok)}
+    button.bad{background:var(--bad)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+    .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+    .stat b{display:block;font-size:18px;color:#60a5fa}
+    .stat span{font-size:11px;color:var(--mut)}
+    .item{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;font-size:13px}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#1e3a8a;color:#dbeafe}
+    .pill.ban{background:#7f1d1d;color:#fecaca}
+    .pill.vip{background:#713f12;color:#fef08a}
+    .small{font-size:12px;color:var(--mut);word-break:break-all}
+    .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1d4ed8;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99}
+  </style>
+</head>
+<body>
+  <h2><span>NairaOS Admin v3</span><button class="sec" style="width:auto;margin:0;padding:6px 12px;font-size:12px" onclick="logout()">Lock</button></h2>
+
+  <div class="card" id="loginBox">
+    <h3>Admin Login</h3>
+    <label>Supabase URL</label>
+    <input id="sbUrl" value="https://jhhvzrtblzeuigmujuau.supabase.co" />
+    <label>Publishable Key</label>
+    <input id="sbKey" value="sb_publishable_-y9fWUc8twZrbFEPRp3h-g_MOM6tAJ4" />
+    <label>Admin Password</label>
+    <input id="adminPass" type="password" placeholder="Enter Admin Password" />
+    <button onclick="loadDash(true)">Login & Sync</button>
+    <p id="statusMsg" class="small"></p>
+  </div>
+
+  <div id="dash" style="display:none">
+    <div class="stats">
+      <div class="stat"><b id="stUsers">0</b><span>Users</span></div>
+      <div class="stat"><b id="stPro">0</b><span>Pro/VIP</span></div>
+      <div class="stat"><b id="stPay">0</b><span>Pending UTR</span></div>
+      <div class="stat"><b id="stTamper">0</b><span>Crack Hits</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Global Trial, Plans, UPI & Updates</h3>
+      <div class="row">
+        <div><label>Free Trial Days</label><input id="trialDays" type="number" /></div>
+        <div><label>Latest Version Code</label><input id="latestVer" type="number" /></div>
+      </div>
+      <div class="row">
+        <div><label>Min Version (Force Update)</label><input id="minVer" type="number" /></div>
+        <div><label>Latest Version Name</label><input id="verName" /></div>
+      </div>
+      <label>Update Title</label><input id="updTitle" />
+      <label>Update Message</label><textarea id="updMsg" rows="2"></textarea>
+      <label>Update Download URL</label><input id="updUrl" />
+      <div class="row">
+        <div><label>UPI ID (PhonePe/Bank)</label><input id="upiId" placeholder="yourname@ybl" /></div>
+        <div><label>UPI Display Name</label><input id="upiName" /></div>
+      </div>
+      <div class="row">
+        <div><label>Monthly (INR)</label><input id="mInr" type="number" /></div>
+        <div><label>Quarterly (INR)</label><input id="qInr" type="number" /></div>
+      </div>
+      <label>Yearly (INR)</label><input id="yInr" type="number" />
+      <label>Allowed Official APK SHA-256 (Anti-Crack Lock)</label><input id="sha256" placeholder="Leave blank until release APK SHA-256 is ready" />
+      <div class="row">
+        <button class="ok" onclick="saveCfg()">Save & Push Live</button>
+        <button class="sec" onclick="loadDash(false)">Refresh</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Pending UTR Payments</h3>
+      <div id="payments"></div>
+    </div>
+
+    <div class="card">
+      <h3>Users & Anti-Crack Control</h3>
+      <input id="searchUser" placeholder="Search email or device ID..." oninput="renderUsers()" />
+      <div id="users"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+let cachedUsers = [];
+const toast = (m) => { const t = document.getElementById("toast"); t.textContent = m; t.style.display = "block"; setTimeout(() => t.style.display = "none", 2600); };
+const rpc = async (fn, body) => {
+  const url = sbUrl.value.trim().replace(/\/+$/, "");
+  const key = sbKey.value.trim();
+  const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: Object.assign({ "Content-Type": "application/json", "apikey": key }, key.startsWith("eyJ") ? { "Authorization": `Bearer ${key}` } : {}),
+    body: JSON.stringify(body)
+  });
+  return res.json();
+};
+const pass = () => adminPass.value || localStorage.getItem("naira_admin_pw") || "";
+
+function logout() {
+  localStorage.removeItem("naira_admin_pw");
+  adminPass.value = "";
+  dash.style.display = "none";
+  loginBox.style.display = "block";
+}
+
+async function loadDash(savePw) {
+  statusMsg.textContent = "Connecting to Supabase...";
+  const data = await rpc("naira_admin_dashboard", { p_admin_pass: pass() }).catch(() => ({ ok: false, error: "Network error" }));
+  if (!data.ok) { statusMsg.textContent = data.error || data.message || JSON.stringify(data); return; }
+  if (savePw && adminPass.value) localStorage.setItem("naira_admin_pw", adminPass.value);
+  statusMsg.textContent = "";
+  loginBox.style.display = "none";
+  dash.style.display = "block";
+
+  const c = data.config;
+  trialDays.value = c.trial_days; latestVer.value = c.latest_version_code; minVer.value = c.min_version_code;
+  verName.value = c.latest_version_name; updTitle.value = c.update_title; updMsg.value = c.update_message;
+  updUrl.value = c.update_url; upiId.value = c.upi_id; upiName.value = c.upi_name;
+  mInr.value = c.monthly_inr; qInr.value = c.quarterly_inr; yInr.value = c.yearly_inr; sha256.value = c.allowed_apk_sha256;
+
+  cachedUsers = data.users || [];
+  const pending = (data.payments || []).filter(p => p.status === "pending");
+  const now = Date.now();
+  stUsers.textContent = cachedUsers.length;
+  stPro.textContent = cachedUsers.filter(u => u.is_vip || (u.paid_until && new Date(u.paid_until).getTime() > now)).length;
+  stPay.textContent = pending.length;
+  stTamper.textContent = cachedUsers.reduce((a, u) => a + (u.tamper_hits || 0), 0);
+
+  payments.innerHTML = pending.map(p => `
+    <div class="item">
+      <b>${p.email}</b> • ₹${p.amount_inr} (${p.days}d)<br>
+      <span class="small">UTR: <code>${p.utr_number}</code></span>
+      <div class="row">
+        <button class="ok" onclick="reviewPay('${p.id}', true)">Approve +${p.days}d</button>
+        <button class="bad" onclick="reviewPay('${p.id}', false)">Reject</button>
+      </div>
+    </div>`).join("") || "<p class='small'>No pending UTR requests.</p>";
+
+  renderUsers();
+}
+
+function renderUsers() {
+  const q = (searchUser.value || "").toLowerCase().trim();
+  const list = cachedUsers.filter(u => !q || (u.email || "").toLowerCase().includes(q) || (u.device_id || "").toLowerCase().includes(q));
+  users.innerHTML = list.map(u => {
+    const tag = u.is_banned ? '<span class="pill ban">BANNED</span>' : u.is_vip ? '<span class="pill vip">VIP</span>' : '<span class="pill">USER</span>';
+    return `<div class="item">
+      <div><b>${u.email || "(no email)"}</b> ${tag}</div>
+      <div class="small">ID: ${u.device_id} • v${u.last_version_code || 1} • CrackHits: ${u.tamper_hits || 0}</div>
+      <div class="small">Trial ends: ${(u.trial_ends_at || "").slice(0,10)} • Paid until: ${(u.paid_until || "none").slice(0,10)}</div>
+      <div class="row">
+        <button onclick="userAct('${u.device_id}','${u.is_vip ? "remove_vip" : "set_vip"}')">${u.is_vip ? "Remove VIP" : "Make VIP"}</button>
+        <button class="ok" onclick="customDays('${u.device_id}','add_days','Add how many Pro days?','30')">+Pro Days</button>
+      </div>
+      <div class="row">
+        <button class="sec" onclick="customDays('${u.device_id}','set_trial_days','Set remaining Trial days:','7')">Set Trial</button>
+        <button class="bad" onclick="userAct('${u.device_id}','${u.is_banned ? "unban" : "ban"}')">${u.is_banned ? "Unban" : "Ban"}</button>
+      </div>
+    </div>`;
+  }).join("") || "<p class='small'>No users matched.</p>";
+}
+
+async function saveCfg() {
+  const r = await rpc("naira_admin_update_config", {
+    p_admin_pass: pass(), p_trial_days: +trialDays.value, p_allowed_sha: sha256.value,
+    p_latest_ver: +latestVer.value, p_min_ver: +minVer.value, p_latest_ver_name: verName.value,
+    p_update_title: updTitle.value, p_update_msg: updMsg.value, p_update_url: updUrl.value,
+    p_upi_id: upiId.value, p_upi_name: upiName.value, p_monthly_inr: +mInr.value,
+    p_quarterly_inr: +qInr.value, p_yearly_inr: +yInr.value
+  });
+  toast(r.ok ? "Config pushed live!" : (r.error || "Save failed"));
+  loadDash(false);
+}
+
+function customDays(dev, action, label, defVal) {
+  const v = prompt(label, defVal);
+  if (v !== null && !isNaN(+v)) userAct(dev, action, +v);
+}
+
+async function userAct(device_id, action, days = 30) {
+  const reason = action === "ban" ? (prompt("Ban reason (optional):", "Policy violation") || "") : "";
+  const r = await rpc("naira_admin_manage_user", { p_admin_pass: pass(), p_device_id: device_id, p_action: action, p_days: days, p_reason: reason });
+  toast(r.ok ? "Updated!" : (r.error || "Failed"));
+  loadDash(false);
+}
+
+async function reviewPay(payment_id, approve) {
+  const r = await rpc("naira_admin_review_payment", { p_admin_pass: pass(), p_payment_id: payment_id, p_approve: approve });
+  toast(r.ok ? (approve ? "Approved!" : "Rejected") : (r.error || "Failed"));
+  loadDash(false);
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+if (localStorage.getItem("naira_admin_pw")) loadDash(false);
+</script>
+</body>
+</html>
